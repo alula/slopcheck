@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+
+from slopcheck import main
+
+
+raise SystemExit(main())
