@@ -1,4 +1,5 @@
 import os
+import fnmatch
 import subprocess
 import unicodedata
 from pathlib import Path
@@ -17,6 +18,32 @@ IGNORED_PUNCT = {
     "\u060c",  # ARABIC COMMA
     "\u2026",  # HORIZONTAL ELLIPSIS
 }
+
+IGNORED_PATH_PATTERNS = (
+    "strings.xml",
+    "**/strings.xml",
+    "**/*.po",
+    "**/*.pot",
+    "**/*.mo",
+    "locale/**/*.json",
+    "**/locale/**/*.json",
+    "locales/**/*.json",
+    "**/locales/**/*.json",
+    "i18n/**/*.json",
+    "**/i18n/**/*.json",
+    "locale/**/*.yml",
+    "**/locale/**/*.yml",
+    "locales/**/*.yml",
+    "**/locales/**/*.yml",
+    "i18n/**/*.yml",
+    "**/i18n/**/*.yml",
+    "locale/**/*.yaml",
+    "**/locale/**/*.yaml",
+    "locales/**/*.yaml",
+    "**/locales/**/*.yaml",
+    "i18n/**/*.yaml",
+    "**/i18n/**/*.yaml",
+)
 
 
 def is_binary(path: Path) -> bool:
@@ -98,7 +125,7 @@ def scan_text(text: str, path: str, all_nonascii: bool) -> int:
 
 
 def scan_file(path: Path, base: Path, all_nonascii: bool) -> int:
-    if not path.is_file() or is_binary(path):
+    if not path.is_file() or is_binary(path) or is_ignored_path(path, base):
         return 0
     try:
         text = path.read_text(encoding="utf-8", errors="surrogateescape")
@@ -118,6 +145,14 @@ def walk_directory(root: Path) -> list[Path]:
         for name in filenames:
             files.append(Path(dirpath) / name)
     return files
+
+
+def is_ignored_path(path: Path, base: Path) -> bool:
+    try:
+        rel = path.relative_to(base).as_posix()
+    except ValueError:
+        rel = path.as_posix()
+    return any(fnmatch.fnmatchcase(rel, pattern) for pattern in IGNORED_PATH_PATTERNS)
 
 
 def git_output(args: list[str], cwd: Path) -> list[str]:
